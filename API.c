@@ -6,6 +6,7 @@
 
 int getInteger(char* command) {
     printf("%s\n", command);
+    fflush(stdout);
     char response[BUFFER_SIZE];
     fgets(response, BUFFER_SIZE, stdin);
     int value = atoi(response);
