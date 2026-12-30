@@ -36,7 +36,7 @@ struct Maze {
     Direction mouse_direction;
 };
 
-void simulateMaze(Maze* maze){
+void setInitialDistances(Maze* maze){
     for(int i = 0; i < 16; i++){
         for(int j = 0; j < 16; j++){
             maze->distances[i][j] = MAX_INTEGER;
@@ -44,9 +44,7 @@ void simulateMaze(Maze* maze){
     }
 }
 
-Cell* getNeighbors(Coord* pos, Maze* maze){
-    int** w = maze -> walls;
-    Cell cells[4];
+void getNeighbors(Coord* pos, Maze* maze, Cell cells[4]){
     for(int i = 0; i < 4; ++i){
         Coord new_pos;
         new_pos.x = pos.x + d_x[i];
@@ -58,14 +56,13 @@ Cell* getNeighbors(Coord* pos, Maze* maze){
             c.blocked = true;
         } else if(new_pos.y < 0 || new_pos.y >= 16){
             c.blocked = true;
-        } else if(w[pos.y][pos.x] & shift(i)){
+        } else if(maze->walls[pos.y][pos.x] & shift(i)){
             c.blocked = true;
         } else {
             c.blocked = false;
         }
         cells[i] = c;
     }
-    return cells;
 }
 
 Direction getBestCell(Coord* pos, Maze* maze){
@@ -86,18 +83,27 @@ Direction getBestCell(Coord* pos, Maze* maze){
     return best_neighbor;
 }
 
+Direction clockwiseStep(Direction dir) {
+    return (Direction)((dir + 3) % 4);
+}
+
+Direction counterClockwiseStep(Direction dir) {
+    return (Direction)((dir + 1) % 4);
+}
+
 void turn_left(Maze* maze){
     maze->mouse_direction = counterClockwiseStep(maze->mouse_direction);
     API_turnLeft()
 }
 
 void turn_right(Maze* maze){
-    maze->mouse_direction = counterClockwiseStep(maze->mouse_direction);
+    maze->mouse_direction = clockwiseStep(maze->mouse_direction);
     API_turnRight();
 }
 
 void setgoalCell(Maze* maze, Coord c){
     maze->distances[c.x][c.y] = 0;
+    maze->goal_Pos = c;
 }
 
 void update_direction(Maze* maze){
@@ -106,36 +112,35 @@ void update_direction(Maze* maze){
     int diff = (new_direction - maze->mouse_direction + 4) % 4;
 
     if (diff == 1) {
-        turnLeft(maze);
+        turn_left(maze);
     } else if (diff == 2) {
-        turnRight(maze);
-        turnRight(maze);
+        turn_right(maze);
+        turn_right(maze);
     } else if (diff == 3) {
-        turnRight(maze);
+        turn_right(maze);
     }
-
 }
 
 void move_mouse(Maze* maze, Direction dir){
     if(dir == WEST){
         maze->mouse_Pos.x = maze->mouse_Pos.x - 1;
     } else if(dir == SOUTH){
-        maze->mouse_Pos.y = maze->mouse_Pos.y + 1;
+        maze->mouse_Pos.y = maze->mouse_Pos.y - 1;
     } else if(dir == EAST){
         maze->mouse_Pos.x = maze->mouse_Pos.x + 1;
     } else {
-        maze->mouse_Pos.y = maze->mouse_Pos.y - 1;
+        maze->mouse_Pos.y = maze->mouse_Pos.y + 1;
     }
     API_moveForward();
 }
 
 void add_walls(Maze* maze, int x, int y, Direction dir){
-    maze->walls[x][y] |= shift(dir);
+    maze->walls[y][x] |= shift(dir);
     int n_x = x + d_x[dir];
     int n_y = y + d_y[dir];
     if(n_x >= 0 && n_y >= 0 && n_x < MAZE_LENGTH && n_y < MAZE_LENGTH){
         int new_dir = (dir + 2)% 4
-        maze->walls[n_x][n_y] |=  shift(new_dir);
+        maze->walls[n_y][n_x] |=  shift(new_dir);
     }
 }
 
@@ -154,41 +159,44 @@ void updateWalls(Maze* maze){
 }
 
 void updateSimulator(Maze m){
-    int** walls = m.walls;
     for(int i = 0; i < MAZE_LENGTH; ++i){
         for(int j = 0; j < MAZE_LENGTH; ++j){
-            if(walls[i][j] & shift(WEST)){
-                API_setWall(j,i, WEST);
+            if(m.walls[i][j] & shift(WEST)){
+                API_setWall(j,i, 'w');
             }
-            if(walls[i][j] & shift(SOUTH)){
-                API_setWall(j, i, SOUTH);
+            if(m.walls[i][j] & shift(SOUTH)){
+                API_setWall(j, i, 's');
             }
-            if(walls[i][j] & shift(EAST)){
-                API_setWall(j, i, EAST);
+            if(m.walls[i][j] & shift(EAST)){
+                API_setWall(j, i, 'e');
             }
-            if(walls[i][j] & shift(NORTH)){
-                API_setWall(j, i, NORTH);
+            if(m.walls[i][j] & shift(NORTH)){
+                API_setWall(j, i, 'n');
             }
         }
     }
 }
 
 
-void floodfill(Maze* maze, int walls[16][16]){
-    int** d = maze->distances;
+void floodfill(Maze* maze){
     int front = 0;
     int back = 0;
-    Coord* queue[16*16];
-    queue[back++] = maze->goal_Pos;
-    d[start.x][start.y] = 0;
+    Coord* queue[GRID_SIZE];
+    setInitialDistnaces(maze);
+    for(int i = 7; i <= 8; ++i){
+        for(int j = 7; j <= 8; ++j){
+            d[i][j] = 0;
+            queue[back++] = Coord{i, j};
+        }
+    }
     while(front < back){
         Coord* current_elem = queue[(front++ % 256)];
         int cost = d[current_elem.y][current_elem.x]
         Cell* neighbors = getNeighbors(current_elem, maze);
-        for(int i = 0; i < neighbors.length; ++i){
+        for(int i = 0; i < 4; ++i){
             Cell ce = neighbors[i];
             Coord c = ce.pos;
-            if(!c.blocked && (cost+1 < d[c.y][c.x])){
+            if(!ce.blocked && (cost+1 < d[c.y][c.x])){
                 d[c.y][c.x] = cost + 1;
                 queue[(back++ % 256)] = c;
             }
@@ -207,13 +215,16 @@ int main(int argc, char* argv[]) {
     log("Running...");
     API_setColor(0, 0, 'G');
     API_setText(0, 0, "abc");
-    while (1) {
-        if (!API_wallLeft()) {
-            API_turnLeft();
-        }
-        while (API_wallFront()) {
-            API_turnRight();
-        }
-        API_moveForward();
+    Maze m = {0};
+    m.mouse_direction = NORTH;
+    m.mouse_Pos = Coord(0,0);
+    m.goal_Pos = Coord(8,8);
+    setInitialDistances(&m);
+    while (m.distances[m.mouse_Pos.y][m.mouse_Pos.x] != 0) {
+        updateWalls(&m);
+        floodfill(&m);
+        update_direction(&m);
+        move_mouse(&m, maze.mouse_direction);
+        
     }
 }
