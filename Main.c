@@ -42,14 +42,18 @@ void changeCell(){
 
 }
 
-Coord[] getNeighbors(Maze* m, int* walls){
-    int[] dr = {0,0,1,-1};
-    int[] dc = {1,-1,0,0};
-    Coord[]
+Coord* getNeighbors(Coord* pos, int* walls){
+    Coord neighbors[4] = {0};
+    int[] direction_r = {0, 1, 0, -1};
+    int[] direction_c = {-1, 0, 1, 0};
     for(int i = 0; i < 4; ++i){
-        if(m.x )
+        int r = pos.y + direction_r[i];
+        int c = pos.x + direction_c[i];
+        if(walls[pos.x][pos.y] & shift(i) == 0){
+            neighbors[i] = Coord(c, r);
+        }
     }
-
+    return neighbors;
 }
 
 
@@ -62,10 +66,11 @@ void floodfill(Maze* maze, Coord start, int walls[16][16]){
     bool visited[16][16] = {false};
     while(front < back){
         Coord current_elem = queue[front++];
-        Cell[] neighbors = getNeighbors(current_elem, walls);
+        Coord[] neighbors = getNeighbors(current_elem, walls);
         for(int i = 0; i < neighbors.length; ++i){
-            Coord c = neighbors[i].pos;
-            if(!visited[c.y][c.x] && !neighbors[i].blocked){
+            Coord c = neighbors[i];
+            if(!c){continue;}
+            if(!visited[c.y][c.x]){
                 maze->distances[c.y][c.x] = maze->distances[current_elem.y][current_elem.x] + 1;
                 queue[back++] = neighbors[i];
                 visited[c.y][c.x] = true;
