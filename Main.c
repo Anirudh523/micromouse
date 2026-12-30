@@ -2,7 +2,8 @@
 #include <stdlib.h>
 #include "API.h"
 #define shift(x) (1U << (x))
-constant int GRID_SIZE = 256
+#define MAX_INTEGER (2147483647)
+#define GRID_SIZE (256)
 
 struct Coord {
     int x;
@@ -10,10 +11,10 @@ struct Coord {
 };
 
 enum Direction {
-    NORTH = 0,
-    WEST = 1,
-    SOUTH = 2,
-    EAST = 3
+    WEST = 0,
+    SOUTH = 1,
+    EAST = 2,
+    NORTH = 3
 };
 
 struct Cell {
@@ -33,7 +34,7 @@ struct Maze {
 void simulateMaze(Maze* maze){
     for(int i = 0; i < 16; i++){
         for(int j = 0; j < 16; j++){
-            maze->distances[i][j] = 2147483647;
+            maze->distances[i][j] = MAX_INTEGER;
         }
     }
 }
@@ -43,8 +44,8 @@ void changeCell(){
 }
 
 Cell* getNeighbors(Coord* pos, Maze* maze){
-    int d_x = [0, -1, 0, 1];
-    int d_y = [-1, 0, 1, 0];
+    int d_x = [-1, 0, 1, 0];
+    int d_y = [0, 1, 0, -1];
     int** w = maze -> walls;
     Cell cells[4];
     for(int i = 0; i < 4; ++i){
@@ -58,7 +59,7 @@ Cell* getNeighbors(Coord* pos, Maze* maze){
             c.blocked = true;
         } else if(new_pos.y < 0 || new_pos.y >= 16){
             c.blocked = true;
-        } else if(w[pos.x][pos.y] & shift(i)){
+        } else if(w[pos.y][pos.x] & shift(i)){
             c.blocked = true;
         } else {
             c.blocked = false;
@@ -68,16 +69,29 @@ Cell* getNeighbors(Coord* pos, Maze* maze){
     return cells;
 }
 
-Cell getBestCell(Coord* pos){
-
+Cell getBestCell(Coord* pos, Maze* maze){
+    Cell neighbors[4] = getNeighbors(pos, maze);
+    int min_distance = MAX_INTEGER;
+    Cell best_neighbor = neighbors[0];
+    for(int i = 0; i < 4; ++i){
+        Cell neighbor = neighbors[i];
+        if(!neighbor.blocked){
+            Coord new_pos = neighbor.pos;
+            int distance = maze->distances[new_pos.y][new_pos.x];
+            if(distance < min_distance){
+                best_neighbor = neighbor;
+            }
+        }
+    }
+    return best_neighbor;
 }
 
-Direction clockwiseStep(){
-
+Direction clockwiseStep(Direction old_direction){
+    return (old_direction - 1 + 4) % 4;
 }
 
-Direction counterClockwiseStep(){
-
+Direction counterClockwiseStep(Direction old_direction){
+    return (old_direction+1) % 4;
 }
 
 void setgoalCell(){
