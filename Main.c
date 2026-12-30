@@ -137,7 +137,6 @@ void add_walls(Maze* maze, int x, int y, Direction dir){
         int new_dir = (dir + 2)% 4
         maze->walls[n_x][n_y] |=  shift(new_dir);
     }
-    API_setWall(x, y, dir);
 }
 
 void updateWalls(Maze* maze){
@@ -154,8 +153,24 @@ void updateWalls(Maze* maze){
     }
 }
 
-void updateSimulator(){
-
+void updateSimulator(Maze m){
+    int** walls = m.walls;
+    for(int i = 0; i < MAZE_LENGTH; ++i){
+        for(int j = 0; j < MAZE_LENGTH; ++j){
+            if(walls[i][j] & shift(WEST)){
+                API_setWall(j,i, WEST);
+            }
+            if(walls[i][j] & shift(SOUTH)){
+                API_setWall(j, i, SOUTH);
+            }
+            if(walls[i][j] & shift(EAST)){
+                API_setWall(j, i, EAST);
+            }
+            if(walls[i][j] & shift(NORTH)){
+                API_setWall(j, i, NORTH);
+            }
+        }
+    }
 }
 
 
