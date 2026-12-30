@@ -3,6 +3,7 @@
 #include "API.h"
 #define shift(x) (1U << (x))
 #define MAX_INTEGER (2147483647)
+#define MAZE_LENGTH (16)
 #define GRID_SIZE (256)
 
 struct Coord {
@@ -23,12 +24,13 @@ struct Cell {
     bool blocked;
 };
 
-
-
 struct Maze {
     Cell cells[16][16];
     int distances[16][16];
     int walls[16][16];
+    Coord mouse_Pos;
+    Coord goal_Pos;
+    Direction mouse_direction;
 };
 
 void simulateMaze(Maze* maze){
@@ -69,17 +71,18 @@ Cell* getNeighbors(Coord* pos, Maze* maze){
     return cells;
 }
 
-Cell getBestCell(Coord* pos, Maze* maze){
+Direction getBestCell(Coord* pos, Maze* maze){
     Cell neighbors[4] = getNeighbors(pos, maze);
     int min_distance = MAX_INTEGER;
-    Cell best_neighbor = neighbors[0];
+    Direction best_neighbor = WEST;
     for(int i = 0; i < 4; ++i){
         Cell neighbor = neighbors[i];
         if(!neighbor.blocked){
             Coord new_pos = neighbor.pos;
             int distance = maze->distances[new_pos.y][new_pos.x];
             if(distance < min_distance){
-                best_neighbor = neighbor;
+                best_neighbor = i;
+                min_distance = distance;
             }
         }
     }
@@ -94,11 +97,27 @@ Direction counterClockwiseStep(Direction old_direction){
     return (old_direction+1) % 4;
 }
 
-void setgoalCell(){
-
+void setgoalCell(Maze* maze, Coord c){
+    maze->distances[c.x][c.y] = 0;
 }
 
-void move(){
+void turn_mouse(Maze* maze){
+    
+}
+
+void move_mouse(Maze* maze, Direction dir){
+    if(dir == WEST){
+        maze->mouse_Pos.x = maze->mouse_Pos.x - 1;
+    } else if(dir == SOUTH){
+        maze->mouse_Pos.y = maze->mouse_Pos.y + 1;
+    } else if(dir == EAST){
+        maze->mouse_Pos.x = maze->mouse_Pos.x + 1;
+    } else {
+        maze->mouse_Pos.y = maze->mouse_Pos.y - 1;
+    }
+}
+
+void updateWalls(){
 
 }
 
@@ -107,12 +126,12 @@ void updateSimulator(){
 }
 
 
-void floodfill(Maze* maze, Coord start, int walls[16][16]){
+void floodfill(Maze* maze, int walls[16][16]){
     int** d = maze->distances;
     int front = 0;
     int back = 0;
     Coord* queue[16*16];
-    queue[back++] = start;
+    queue[back++] = maze->goal_Pos;
     d[start.x][start.y] = 0;
     while(front < back){
         Coord* current_elem = queue[(front++ % 256)];
