@@ -42,42 +42,76 @@ void changeCell(){
 
 }
 
-Coord* getNeighbors(Coord* pos, int* walls){
-    Coord neighbors[4] = {0};
-    int[] direction_r = {0, 1, 0, -1};
-    int[] direction_c = {-1, 0, 1, 0};
+Cell* getNeighbors(Coord* pos, Maze* maze){
+    int d_x = [0, -1, 0, 1];
+    int d_y = [-1, 0, 1, 0];
+    int** w = maze -> walls;
+    Cell cells[4];
     for(int i = 0; i < 4; ++i){
-        int r = pos.y + direction_r[i];
-        int c = pos.x + direction_c[i];
-        if(walls[pos.x][pos.y] & shift(i) == 0){
-            neighbors[i] = Coord(c, r);
+        Coord new_pos;
+        new_pos.x = pos.x + d_x[i];
+        new_pos.y = pos.y + d_y[i];
+        Cell c;
+        c.pos = new_pos;
+        c.dir = i;
+        if(new_pos. x < 0 || new_pos.x >= 16){
+            c.blocked = true;
+        } else if(new_pos.y < 0 || new_pos.y >= 16){
+            c.blocked = true;
+        } else if(w[pos.x][pos.y] & shift(i)){
+            c.blocked = true;
+        } else {
+            c.blocked = false;
         }
+        cells[i] = c;
     }
-    return neighbors;
+    return cells;
+}
+
+Cell getBestCell(Coord* pos){
+
+}
+
+Direction clockwiseStep(){
+
+}
+
+Direction counterClockwiseStep(){
+
+}
+
+void setgoalCell(){
+
+}
+
+void move(){
+
+}
+
+void updateSimulator(){
+
 }
 
 
 void floodfill(Maze* maze, Coord start, int walls[16][16]){
-    maze->distances[start.pos.y][start.pos.x] = 0;
+    int** d = maze->distances;
     int front = 0;
     int back = 0;
-    Coord queue[16*16];
+    Coord* queue[16*16];
     queue[back++] = start;
-    bool visited[16][16] = {false};
+    d[start.x][start.y] = 0;
     while(front < back){
-        Coord current_elem = queue[front++];
-        Coord[] neighbors = getNeighbors(current_elem, walls);
+        Coord* current_elem = queue[(front++ % 256)];
+        int cost = d[current_elem.y][current_elem.x]
+        Cell* neighbors = getNeighbors(current_elem, maze);
         for(int i = 0; i < neighbors.length; ++i){
-            Coord c = neighbors[i];
-            if(!c){continue;}
-            if(!visited[c.y][c.x]){
-                maze->distances[c.y][c.x] = maze->distances[current_elem.y][current_elem.x] + 1;
-                queue[back++] = neighbors[i];
-                visited[c.y][c.x] = true;
+            Cell ce = neighbors[i];
+            Coord c = ce.pos;
+            if(!c.blocked && (cost+1 < d[c.y][c.x])){
+                d[c.y][c.x] = cost + 1;
+                queue[(back++ % 256)] = c;
             }
         }
-        back = back % GRID_SIZE;
-        front = front % GRID_SIZE;
     }
 }
 
