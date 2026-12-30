@@ -6,6 +6,9 @@
 #define MAZE_LENGTH (16)
 #define GRID_SIZE (256)
 
+static const int d_x[4] = { -1,  0, 1, 0 };
+static const int d_y[4] = {  0, -1, 0, 1 };
+
 struct Coord {
     int x;
     int y;
@@ -41,13 +44,7 @@ void simulateMaze(Maze* maze){
     }
 }
 
-void changeCell(){
-
-}
-
 Cell* getNeighbors(Coord* pos, Maze* maze){
-    int d_x = [-1, 0, 1, 0];
-    int d_y = [0, 1, 0, -1];
     int** w = maze -> walls;
     Cell cells[4];
     for(int i = 0; i < 4; ++i){
@@ -89,20 +86,34 @@ Direction getBestCell(Coord* pos, Maze* maze){
     return best_neighbor;
 }
 
-Direction clockwiseStep(Direction old_direction){
-    return (old_direction - 1 + 4) % 4;
+void turn_left(Maze* maze){
+    maze->mouse_direction = counterClockwiseStep(maze->mouse_direction);
+    API_turnLeft()
 }
 
-Direction counterClockwiseStep(Direction old_direction){
-    return (old_direction+1) % 4;
+void turn_right(Maze* maze){
+    maze->mouse_direction = counterClockwiseStep(maze->mouse_direction);
+    API_turnRight();
 }
 
 void setgoalCell(Maze* maze, Coord c){
     maze->distances[c.x][c.y] = 0;
 }
 
-void turn_mouse(Maze* maze){
-    
+void update_direction(Maze* maze){
+    Direction new_direction = getBestCell(maze->mouse_Pos, maze);
+
+    int diff = (new_direction - maze->mouse_direction + 4) % 4;
+
+    if (diff == 1) {
+        turnLeft(maze);
+    } else if (diff == 2) {
+        turnRight(maze);
+        turnRight(maze);
+    } else if (diff == 3) {
+        turnRight(maze);
+    }
+
 }
 
 void move_mouse(Maze* maze, Direction dir){
@@ -115,10 +126,32 @@ void move_mouse(Maze* maze, Direction dir){
     } else {
         maze->mouse_Pos.y = maze->mouse_Pos.y - 1;
     }
+    API_moveForward();
 }
 
-void updateWalls(){
+void add_walls(Maze* maze, int x, int y, Direction dir){
+    maze->walls[x][y] |= shift(dir);
+    int n_x = x + d_x[dir];
+    int n_y = y + d_y[dir];
+    if(n_x >= 0 && n_y >= 0 && n_x < MAZE_LENGTH && n_y < MAZE_LENGTH){
+        int new_dir = (dir + 2)% 4
+        maze->walls[n_x][n_y] |=  shift(new_dir);
+    }
+    API_setWall(x, y, dir);
+}
 
+void updateWalls(Maze* maze){
+    Direction curr_dir = maze->mouse_direction;
+    Coord pos = maze -> mouse_Pos;
+    if(API_wallFront()){
+        add_walls(maze, pos.x, pos.y, curr_dir);
+    }
+    if(API_wallLeft()){
+        add_walls(maze, pos.x, pos.y, (curr_dir+1)%4)
+    }
+    if(API_wallRight()){
+        add_walls(maze, pos.x, pos.y, (curr_dir+3)%4);
+    }
 }
 
 void updateSimulator(){
